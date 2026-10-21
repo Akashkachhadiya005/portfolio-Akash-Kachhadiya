@@ -4,6 +4,8 @@ import { useRef, useState, useEffect, useCallback } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html } from "@react-three/drei";
 import { useTheme } from "next-themes";
+import { motion, AnimatePresence } from "motion/react";
+import { Zap } from "lucide-react";
 import * as THREE from "three";
 import { skillNodes } from "@/data/skill-nodes";
 import { LightningCanvas, type LightningHandle } from "./LightningCanvas";
@@ -123,6 +125,7 @@ type Projection = { camZ: number; halfTan: number; halfH: number };
  */
 function LightningSync({
   dragRef,
+  demoDragIndexRef,
   tileRefs,
   lightningRef,
   backdropRef,
@@ -130,6 +133,7 @@ function LightningSync({
   isDark,
 }: {
   dragRef: React.RefObject<DragState>;
+  demoDragIndexRef?: React.RefObject<number>;
   tileRefs: React.RefObject<(HTMLDivElement | null)[]>;
   lightningRef: React.RefObject<LightningHandle | null>;
   backdropRef: React.RefObject<HTMLDivElement | null>;
@@ -155,7 +159,9 @@ function LightningSync({
     const handle = lightningRef.current;
     if (!handle) return;
 
-    const index = dragRef.current?.index ?? -1;
+    const userIndex = dragRef.current?.index ?? -1;
+    const demoIndex = demoDragIndexRef?.current ?? -1;
+    const index = userIndex >= 0 ? userIndex : demoIndex;
     const tile = index >= 0 ? tileRefs.current?.[index] : null;
     const active = tile !== null && tile !== undefined;
 
@@ -247,6 +253,9 @@ function NetworkScene({
   cloudRef,
   onGrab,
   tilePx,
+  hasInteracted,
+  onFirstInteraction,
+  handRef,
 }: {
   containerRef: React.RefObject<HTMLDivElement | null>;
   sparkRef: React.RefObject<HTMLDivElement | null>;
@@ -257,6 +266,9 @@ function NetworkScene({
   onGrab: (index: number) => void;
   /** Ball diameter in CSS px for the current frame size. */
   tilePx: number;
+  hasInteracted: boolean;
+  onFirstInteraction: () => void;
+  handRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const { resolvedTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
@@ -275,6 +287,17 @@ function NetworkScene({
   /** True while the current grab came from a finger or pen rather than a mouse.
    *  Touch has no "leave" event, so the name label has to be dismissed on lift. */
   const touchGrabRef = useRef(false);
+  const demoDragIndexRef = useRef(-1);
+  const demoRef = useRef({
+    phase: "wait" as "wait" | "in" | "drag" | "out" | "pause",
+    phaseStart: 0,
+    nodeIndex: -1,
+    lastPickedIndex: -1,
+    startSx: 0,
+    startSy: 0,
+    targetOffsetSx: 0,
+    targetOffsetSy: 0,
+  });
 
   // Per-frame scratch buffers — screen-space metrics for every node.
   // Allocated once; the render loop must never allocate.
@@ -400,6 +423,7 @@ function NetworkScene({
     (index: number, e: React.PointerEvent) => {
       e.stopPropagation();
       e.preventDefault();
+      onFirstInteraction();
       dragRef.current = { index, lastX: e.clientX, lastY: e.clientY, vx: 0, vy: 0 };
       document.body.style.userSelect = "none";
       document.body.style.cursor = "grabbing";
@@ -466,7 +490,7 @@ function NetworkScene({
       window.addEventListener("pointerup", onUp);
       window.addEventListener("pointercancel", onUp);
     },
-    [onGrab],
+    [onGrab, onFirstInteraction],
   );
 
   // ── Physics + render loop ───────────────────────────────────────────────
@@ -502,7 +526,9 @@ function NetworkScene({
     projRef.current = { camZ, halfTan, halfH };
 
     const breath = Math.sin(state.clock.getElapsedTime() * 1.8) * BREATH_AMP;
-    const draggingIndex = dragRef.current?.index ?? -1;
+    const userDraggingIndex = dragRef.current?.index ?? -1;
+    const isDemoDragging = !hasInteracted && demoRef.current.phase === "drag";
+    const draggingIndex = userDraggingIndex >= 0 ? userDraggingIndex : (isDemoDragging ? demoRef.current.nodeIndex : -1);
     const m = mRef.current;
     const boundZ = Z_RANGE / 2;
 
@@ -571,6 +597,144 @@ function NetworkScene({
       }
       measure(i);
       applyBounds(i, i !== draggingIndex);
+    }
+
+    // ── 3D Hand Demonstration Logic (Runs continuously on random balls while !hasInteracted) ────────
+    const handEl = handRef.current;
+    if (hasInteracted) {
+      demoDragIndexRef.current = -1;
+      if (handEl && handEl.style.display !== "none") {
+        handEl.style.display = "none";
+      }
+    } else if (handEl) {
+      const now = state.clock.getElapsedTime();
+      const demo = demoRef.current;
+      // Exact physical fingertip offsets measured from 3d_hend.png (320x320):
+      // Hand rendered at 58x58 px. Index fingertip pad is at x=43.75%, y=7.5%:
+      const HAND_SIZE = 58;
+      const TIP_OFFSET_X = HAND_SIZE * 0.4375; // 25.38px from hand left
+      const TIP_OFFSET_Y = HAND_SIZE * 0.075;  // 4.35px from hand top
+
+      if (demo.phase === "wait") {
+        if (demo.phaseStart === 0) demo.phaseStart = now;
+        if (now - demo.phaseStart > 0.8) {
+          // Select a random candidate node with ample room to move, avoiding immediate repeat
+          const candidates: number[] = [];
+          for (let i = 0; i < count; i++) {
+            const margin = m.rVis[i] + 45 * forceScale;
+            if (
+              Math.abs(m.sx[i]) < halfW - margin &&
+              Math.abs(m.sy[i]) < halfH - margin &&
+              i !== demo.lastPickedIndex
+            ) {
+              candidates.push(i);
+            }
+          }
+          const chosenIdx =
+            candidates.length > 0
+              ? candidates[Math.floor(Math.random() * candidates.length)]
+              : (demo.lastPickedIndex + 1 + Math.floor(Math.random() * (count - 1))) % count;
+
+          demo.nodeIndex = chosenIdx;
+          demo.lastPickedIndex = chosenIdx;
+          demo.phase = "in";
+          demo.phaseStart = now;
+
+          // Drag direction: angle generally towards center with natural variation
+          const angleToCenter = Math.atan2(-m.sy[chosenIdx], -m.sx[chosenIdx]);
+          const dragAngle = angleToCenter + (Math.random() - 0.5) * 1.0;
+          const dragDist = (70 + Math.random() * 30) * forceScale;
+          demo.targetOffsetSx = Math.cos(dragAngle) * dragDist;
+          demo.targetOffsetSy = Math.sin(dragAngle) * dragDist;
+
+          handEl.style.display = "block";
+        }
+      } else if (demo.phase === "in") {
+        const p = Math.min(1, (now - demo.phaseStart) / 0.8);
+        const ease = 1 - Math.pow(1 - p, 3);
+        const idx = demo.nodeIndex;
+        const curBallSx = m.sx[idx];
+        const curBallSy = m.sy[idx];
+        // Approach smoothly from bottom-right (finger moves toward the ball)
+        const inOffsetSx = 45 * (1 - ease);
+        const inOffsetSy = -70 * (1 - ease);
+        const targetSx = curBallSx + inOffsetSx;
+        const targetSy = curBallSy + inOffsetSy;
+        const leftPx = halfW + targetSx - TIP_OFFSET_X;
+        const topPx = halfH - targetSy - TIP_OFFSET_Y;
+        handEl.style.left = `${leftPx.toFixed(1)}px`;
+        handEl.style.top = `${topPx.toFixed(1)}px`;
+        handEl.style.opacity = `${Math.min(1, p * 2).toFixed(2)}`;
+        handEl.style.transform = `scale(${(1.15 - ease * 0.15).toFixed(3)})`;
+
+        if (p >= 1) {
+          demo.phase = "drag";
+          demo.phaseStart = now;
+          demo.startSx = curBallSx;
+          demo.startSy = curBallSy;
+          demoDragIndexRef.current = idx;
+          onGrab(idx);
+          setHovered(idx);
+        }
+      } else if (demo.phase === "drag") {
+        const p = Math.min(1, (now - demo.phaseStart) / 1.4);
+        const ease = 0.5 - 0.5 * Math.cos(p * Math.PI);
+        const idx = demo.nodeIndex;
+        const curSx = demo.startSx + demo.targetOffsetSx * ease;
+        const curSy = demo.startSy + demo.targetOffsetSy * ease;
+
+        const k = m.k[idx];
+        if (k > 0) {
+          nodes[idx].pos.x = curSx / k;
+          nodes[idx].pos.y = curSy / k;
+          nodes[idx].vel.set(0, 0, 0);
+          measure(idx);
+        }
+
+        const leftPx = halfW + curSx - TIP_OFFSET_X;
+        const topPx = halfH - curSy - TIP_OFFSET_Y;
+        handEl.style.left = `${leftPx.toFixed(1)}px`;
+        handEl.style.top = `${topPx.toFixed(1)}px`;
+        handEl.style.opacity = "1";
+        handEl.style.transform = "scale(0.92)";
+
+        if (p >= 1) {
+          demo.phase = "out";
+          demo.phaseStart = now;
+          demoDragIndexRef.current = -1;
+          const throwSpeed = 0.0075 * forceScale;
+          const flingAngle = Math.atan2(demo.targetOffsetSy, demo.targetOffsetSx);
+          nodes[idx].vel.set(
+            Math.cos(flingAngle) * throwSpeed,
+            Math.sin(flingAngle) * throwSpeed,
+            nodes[idx].vel.z
+          );
+          setHovered(null);
+        }
+      } else if (demo.phase === "out") {
+        const p = Math.min(1, (now - demo.phaseStart) / 0.6);
+        const ease = p * p;
+        const idx = demo.nodeIndex;
+        const curSx = m.sx[idx] + 15 * ease;
+        const curSy = m.sy[idx] - 25 * ease;
+        const leftPx = halfW + curSx - TIP_OFFSET_X;
+        const topPx = halfH - curSy - TIP_OFFSET_Y;
+        handEl.style.left = `${leftPx.toFixed(1)}px`;
+        handEl.style.top = `${topPx.toFixed(1)}px`;
+        handEl.style.opacity = `${(1 - p).toFixed(2)}`;
+        handEl.style.transform = `scale(${(0.92 + ease * 0.16).toFixed(3)})`;
+
+        if (p >= 1) {
+          demo.phase = "pause";
+          demo.phaseStart = now;
+          handEl.style.display = "none";
+        }
+      } else if (demo.phase === "pause") {
+        if (now - demo.phaseStart > 1.8) {
+          demo.phase = "wait";
+          demo.phaseStart = now - 0.8;
+        }
+      }
     }
 
     // 2) Ball-to-ball contact in screen pixels — two passes so chains settle
@@ -842,6 +1006,7 @@ function NetworkScene({
           painted circumference with zero lag. */}
       <LightningSync
         dragRef={dragRef}
+        demoDragIndexRef={demoDragIndexRef}
         tileRefs={tileRefs}
         lightningRef={lightningRef}
         backdropRef={backdropRef}
@@ -905,6 +1070,11 @@ export default function SkillNetwork() {
     };
   }, []);
 
+  const [hasInteracted, setHasInteracted] = useState(false);
+  const handleFirstInteraction = useCallback(() => {
+    setHasInteracted(true);
+  }, []);
+
   const showCloud = useCallback((index: number) => {
     if (activeSlot.current === index) return;
     const prev = cloudSlots.current[activeSlot.current];
@@ -913,6 +1083,8 @@ export default function SkillNetwork() {
     if (next) next.style.display = "block";
     activeSlot.current = index;
   }, []);
+
+  const handRef = useRef<HTMLDivElement>(null);
 
   return (
     // NO `overflow-hidden` HERE — ON PURPOSE.
@@ -929,6 +1101,7 @@ export default function SkillNetwork() {
       data-skill-visible={isNearViewport ? "true" : "false"}
       data-skill-active={isNearViewport ? "true" : "false"}
       className="relative h-full w-full select-none"
+      onPointerDown={handleFirstInteraction}
     >
       {isMounted && (
         <>
@@ -1008,8 +1181,61 @@ export default function SkillNetwork() {
               cloudRef={cloudRef}
               onGrab={showCloud}
               tilePx={tilePx}
+              hasInteracted={hasInteracted}
+              onFirstInteraction={handleFirstInteraction}
+              handRef={handRef}
             />
           </Canvas>
+
+          {/* 3D Hand Illustration Element driven directly by NetworkScene physics */}
+          <div
+            ref={handRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute z-40 select-none"
+            style={{
+              display: "none",
+              width: 58,
+              height: 58,
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/3d_hend.webp"
+              alt=""
+              width={58}
+              height={58}
+              className="h-full w-full object-contain filter drop-shadow-[0_12px_24px_rgba(0,0,0,0.7)]"
+              draggable={false}
+            />
+          </div>
+
+          {/* ── Interactive Attract Cues (Fade out immediately on drag / touch) ── */}
+          <AnimatePresence>
+            {!hasInteracted && isNearViewport && (
+              <>
+                {/* Floating Call-to-Play Glass Pill */}
+                <motion.div
+                  initial={{ opacity: 0, y: 14, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                  transition={{ duration: 0.35, delay: 0.2 }}
+                  className="pointer-events-none absolute bottom-3.5 left-1/2 z-40 -translate-x-1/2 w-max max-w-[92%]"
+                >
+                  <div className="flex items-center gap-2 rounded-full border border-accent/40 bg-card/90 px-3.5 sm:px-4 py-1.5 text-xs font-semibold text-foreground shadow-2xl shadow-black/60 backdrop-blur-md">
+                    <Zap className="h-3.5 w-3.5 text-amber-400 animate-bounce shrink-0" />
+                    <span className="tracking-wide text-[11px] sm:text-xs">
+                      <span className="hidden sm:inline">Drag & fling nodes to spark lightning</span>
+                      <span className="sm:hidden">Touch & drag nodes to spark lightning</span>
+                    </span>
+                    <span className="relative flex h-2 w-2 shrink-0">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+                    </span>
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
         </>
       )}
     </div>

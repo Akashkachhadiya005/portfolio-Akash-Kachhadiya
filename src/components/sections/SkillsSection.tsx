@@ -60,6 +60,19 @@ export function SkillsSection() {
             Skills & Technologies
           </h2>
           <p className="mt-2 text-3xl font-bold sm:text-4xl">What I Work With</p>
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 font-semibold text-accent shadow-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-75"></span>
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+              </span>
+              Interactive Neural Physics
+            </span>
+            <span className="hidden sm:inline text-muted-foreground">•</span>
+            <span className="text-muted-foreground font-medium">
+              Drag & collide technologies to ignite electrical storm arcs
+            </span>
+          </div>
         </motion.div>
 
         {/* Desktop: cards | 3D orbit | cards */}
