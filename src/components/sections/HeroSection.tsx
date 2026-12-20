@@ -105,7 +105,7 @@ export function HeroSection() {
   return (
     <section
       id="hero"
-      className="relative flex min-h-[calc(100dvh-4rem)] items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8"
+      className="relative flex min-h-screen -mt-16 pt-16 items-center justify-center overflow-hidden px-4 sm:px-6 lg:px-8"
     >
       {/* Background at z-0, content at z-10, per the reference document's
           structure. The base follows the theme, so the hero's text uses the

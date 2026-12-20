@@ -126,7 +126,9 @@ type Projection = { camZ: number; halfTan: number; halfH: number };
 function LightningSync({
   dragRef,
   demoDragIndexRef,
-  tileRefs,
+  mRef,
+  tileCount,
+  getContainerRect,
   lightningRef,
   backdropRef,
   cloudRef,
@@ -134,7 +136,13 @@ function LightningSync({
 }: {
   dragRef: React.RefObject<DragState>;
   demoDragIndexRef?: React.RefObject<number>;
-  tileRefs: React.RefObject<(HTMLDivElement | null)[]>;
+  mRef: React.RefObject<{
+    sx: Float64Array;
+    sy: Float64Array;
+    rVis: Float64Array;
+  }>;
+  tileCount: number;
+  getContainerRect: () => DOMRect | null;
   lightningRef: React.RefObject<LightningHandle | null>;
   backdropRef: React.RefObject<HTMLDivElement | null>;
   cloudRef: React.RefObject<HTMLDivElement | null>;
@@ -162,18 +170,15 @@ function LightningSync({
     const userIndex = dragRef.current?.index ?? -1;
     const demoIndex = demoDragIndexRef?.current ?? -1;
     const index = userIndex >= 0 ? userIndex : demoIndex;
-    const tile = index >= 0 ? tileRefs.current?.[index] : null;
-    const active = tile !== null && tile !== undefined;
+    const rect = index >= 0 && index < tileCount ? getContainerRect() : null;
+    const active = rect !== null && rect.width > 0 && rect.height > 0;
 
     let intensity = 0;
     if (active) {
-      const t = tile.getBoundingClientRect();
-      intensity = handle.draw(
-        t.left + t.width / 2,
-        t.top + t.height / 2,
-        t.width / 2,
-        isDark,
-      );
+      const m = mRef.current;
+      const cx = rect.left + rect.width * 0.5 + m.sx[index];
+      const cy = rect.top + rect.height * 0.5 - m.sy[index];
+      intensity = handle.draw(cx, cy, m.rVis[index], isDark);
       wasActive.current = true;
     } else if (wasActive.current) {
       handle.clear();
@@ -315,11 +320,42 @@ function NetworkScene({
     touch: new Uint8Array(count * count),
   });
 
+  // ── Cached container bounding rect (invalidated on resize / passive scroll) ──
+  const containerRectRef = useRef<DOMRect | null>(null);
+  const rectDirtyRef = useRef(true);
+
+  const getContainerRect = useCallback(() => {
+    const el = containerRef.current;
+    if (!el) return null;
+    if (rectDirtyRef.current || !containerRectRef.current) {
+      containerRectRef.current = el.getBoundingClientRect();
+      rectDirtyRef.current = false;
+    }
+    return containerRectRef.current;
+  }, [containerRef]);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const markDirty = () => {
+      rectDirtyRef.current = true;
+    };
+    const ro = new ResizeObserver(markDirty);
+    ro.observe(el);
+    window.addEventListener("scroll", markDirty, { passive: true });
+    window.addEventListener("resize", markDirty, { passive: true });
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("scroll", markDirty);
+      window.removeEventListener("resize", markDirty);
+    };
+  }, [containerRef]);
+
   // ── Collision spark emitter (takes container-local pixels) ──────────────
   const emitSpark = useCallback(
     (leftPx: number, topPx: number) => {
       const container = sparkRef.current;
-      if (!container) return;
+      if (!container || container.childElementCount >= 25) return;
       for (let k = 0; k < 5; k++) {
         const angle = (k / 5) * Math.PI * 2 + Math.random() * 0.5;
         const dist = 12 + Math.random() * 18;
@@ -401,7 +437,7 @@ function NetworkScene({
   useEffect(() => {
     const el = containerRef.current;
     function onMove(e: PointerEvent) {
-      const rect = el?.getBoundingClientRect();
+      const rect = getContainerRect();
       if (!rect) return;
       mousePxRef.current.x = e.clientX - rect.left - rect.width / 2;
       mousePxRef.current.y = -(e.clientY - rect.top - rect.height / 2);
@@ -416,7 +452,7 @@ function NetworkScene({
       el?.removeEventListener("pointermove", onMove);
       el?.removeEventListener("pointerleave", onLeave);
     };
-  }, [containerRef]);
+  }, [containerRef, getContainerRect]);
 
   // ── Drag ────────────────────────────────────────────────────────────────
   const startDrag = useCallback(
@@ -511,11 +547,13 @@ function NetworkScene({
   // A hover bump (x1.12 = +3.1px radius) applied to a stale, tighter clamp let
   // balls poke ~3px past the frame edge for a frame. Negative priority runs us
   // first; it does not disable R3F's automatic render (only priority > 0 does).
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const nodes = nodesRef.current;
     const canvasW = state.size.width;
     const canvasH = state.size.height;
     if (canvasW === 0 || canvasH === 0) return;
+    // Normalize integration to 60fps so 90Hz/120Hz/60Hz displays feel identical
+    const dtScale = Math.min(Math.max(delta, 0.001) * 60, 2.5);
 
     const cam = state.camera;
     const fov = cam instanceof THREE.PerspectiveCamera ? cam.fov : 50;
@@ -587,7 +625,7 @@ function NetworkScene({
     // 1) Integrate + depth bounce, then measure and clamp to the frame
     for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      if (i !== draggingIndex) n.pos.add(n.vel);
+      if (i !== draggingIndex) n.pos.addScaledVector(n.vel, dtScale);
       if (n.pos.z > boundZ) {
         n.pos.z = boundZ;
         n.vel.z = -Math.abs(n.vel.z);
@@ -662,10 +700,8 @@ function NetworkScene({
         const targetSy = curBallSy + inOffsetSy;
         const leftPx = halfW + targetSx - TIP_OFFSET_X;
         const topPx = halfH - targetSy - TIP_OFFSET_Y;
-        handEl.style.left = `${leftPx.toFixed(1)}px`;
-        handEl.style.top = `${topPx.toFixed(1)}px`;
         handEl.style.opacity = `${Math.min(1, p * 2).toFixed(2)}`;
-        handEl.style.transform = `scale(${(1.15 - ease * 0.15).toFixed(3)})`;
+        handEl.style.transform = `translate3d(${leftPx.toFixed(1)}px, ${topPx.toFixed(1)}px, 0) scale(${(1.15 - ease * 0.15).toFixed(3)})`;
 
         if (p >= 1) {
           demo.phase = "drag";
@@ -693,10 +729,8 @@ function NetworkScene({
 
         const leftPx = halfW + curSx - TIP_OFFSET_X;
         const topPx = halfH - curSy - TIP_OFFSET_Y;
-        handEl.style.left = `${leftPx.toFixed(1)}px`;
-        handEl.style.top = `${topPx.toFixed(1)}px`;
         handEl.style.opacity = "1";
-        handEl.style.transform = "scale(0.92)";
+        handEl.style.transform = `translate3d(${leftPx.toFixed(1)}px, ${topPx.toFixed(1)}px, 0) scale(0.92)`;
 
         if (p >= 1) {
           demo.phase = "out";
@@ -719,10 +753,8 @@ function NetworkScene({
         const curSy = m.sy[idx] - 25 * ease;
         const leftPx = halfW + curSx - TIP_OFFSET_X;
         const topPx = halfH - curSy - TIP_OFFSET_Y;
-        handEl.style.left = `${leftPx.toFixed(1)}px`;
-        handEl.style.top = `${topPx.toFixed(1)}px`;
         handEl.style.opacity = `${(1 - p).toFixed(2)}`;
-        handEl.style.transform = `scale(${(0.92 + ease * 0.16).toFixed(3)})`;
+        handEl.style.transform = `translate3d(${leftPx.toFixed(1)}px, ${topPx.toFixed(1)}px, 0) scale(${(0.92 + ease * 0.16).toFixed(3)})`;
 
         if (p >= 1) {
           demo.phase = "pause";
@@ -805,6 +837,11 @@ function NetworkScene({
 
     // 3) Soft forces — keep the frame evenly filled, follow the cursor
     const mouse = mousePxRef.current;
+    const spreadRangeSq = spreadRange * spreadRange;
+    const magnetRadiusSq = magnetRadius * magnetRadius;
+    const spreadForceScaled = SPREAD_FORCE * dtScale;
+    const centreForceScaled = CENTRE_FORCE * dtScale;
+    const magnetForceScaled = MAGNET_FORCE * dtScale;
     for (let i = 0; i < nodes.length; i++) {
       if (i === draggingIndex) continue;
       const n = nodes[i];
@@ -813,24 +850,27 @@ function NetworkScene({
         if (i === j) continue;
         const dsx = m.sx[i] - m.sx[j];
         const dsy = m.sy[i] - m.sy[j];
-        const dist = Math.hypot(dsx, dsy);
-        if (dist === 0 || dist > spreadRange) continue;
-        const f = (SPREAD_FORCE * (1 - dist / spreadRange)) / dist;
+        const distSq = dsx * dsx + dsy * dsy;
+        if (distSq === 0 || distSq > spreadRangeSq) continue;
+        const dist = Math.sqrt(distSq);
+        const f = (spreadForceScaled * (1 - dist / spreadRange)) / dist;
         n.vel.x += dsx * f;
         n.vel.y += dsy * f;
       }
 
-      const cDist = Math.hypot(m.sx[i], m.sy[i]);
-      if (cDist > 0 && cDist < centreClear) {
-        n.vel.x += (m.sx[i] / cDist) * CENTRE_FORCE;
-        n.vel.y += (m.sy[i] / cDist) * CENTRE_FORCE;
+      const cDistSq = m.sx[i] * m.sx[i] + m.sy[i] * m.sy[i];
+      if (cDistSq > 0 && cDistSq < centreClear * centreClear) {
+        const cDist = Math.sqrt(cDistSq);
+        n.vel.x += (m.sx[i] / cDist) * centreForceScaled;
+        n.vel.y += (m.sy[i] / cDist) * centreForceScaled;
       }
 
       const dmx = mouse.x - m.sx[i];
       const dmy = mouse.y - m.sy[i];
-      const dm = Math.hypot(dmx, dmy);
-      if (dm > 0 && dm < magnetRadius) {
-        const f = (MAGNET_FORCE * (1 - dm / magnetRadius)) / dm;
+      const dmSq = dmx * dmx + dmy * dmy;
+      if (dmSq > 0 && dmSq < magnetRadiusSq) {
+        const dm = Math.sqrt(dmSq);
+        const f = (magnetForceScaled * (1 - dm / magnetRadius)) / dm;
         n.vel.x += dmx * f;
         n.vel.y += dmy * f;
       }
@@ -882,10 +922,11 @@ function NetworkScene({
     if (line) {
       const attr = line.geometry.getAttribute("position") as THREE.BufferAttribute;
       const arr = attr.array as Float32Array;
+      const maxEdgeDistSq = MAX_EDGE_DIST * MAX_EDGE_DIST;
       let ptr = 0;
       for (let i = 0; i < nodes.length; i++) {
         for (let j = i + 1; j < nodes.length; j++) {
-          if (nodes[i].pos.distanceTo(nodes[j].pos) < MAX_EDGE_DIST) {
+          if (nodes[i].pos.distanceToSquared(nodes[j].pos) < maxEdgeDistSq) {
             arr[ptr++] = nodes[i].pos.x;
             arr[ptr++] = nodes[i].pos.y;
             arr[ptr++] = nodes[i].pos.z;
@@ -1002,12 +1043,14 @@ function NetworkScene({
       ))}
 
       {/* Rendered LAST so its useFrame runs after every <Html> transform is
-          written this frame. That is what makes the bolts sit exactly on the
-          painted circumference with zero lag. */}
+          written this frame. Computes viewport coordinates via cached
+          containerRect + physics screen metrics to avoid per-frame DOM reflow. */}
       <LightningSync
         dragRef={dragRef}
         demoDragIndexRef={demoDragIndexRef}
-        tileRefs={tileRefs}
+        mRef={mRef}
+        tileCount={count}
+        getContainerRect={getContainerRect}
         lightningRef={lightningRef}
         backdropRef={backdropRef}
         cloudRef={cloudRef}
@@ -1191,11 +1234,12 @@ export default function SkillNetwork() {
           <div
             ref={handRef}
             aria-hidden="true"
-            className="pointer-events-none absolute z-40 select-none"
+            className="pointer-events-none absolute top-0 left-0 z-40 select-none"
             style={{
               display: "none",
               width: 58,
               height: 58,
+              willChange: "transform, opacity",
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

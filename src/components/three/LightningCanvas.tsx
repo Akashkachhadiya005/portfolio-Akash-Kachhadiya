@@ -221,7 +221,7 @@ export function LightningCanvas({ handleRef }: LightningCanvasProps) {
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (sized && w === cssW && h === cssH) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       cssW = w;
       cssH = h;
       canvas.width = Math.max(1, Math.round(w * dpr));

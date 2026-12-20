@@ -33,8 +33,8 @@ export function Navbar() {
       className={cn(
         "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
         scrolled
-          ? "bg-background/98 border-b border-border/80 shadow-sm backdrop-blur-md"
-          : "bg-background/60 border-b border-border/30 backdrop-blur-md",
+          ? "bg-background/90 border-b border-border/50 shadow-sm backdrop-blur-md"
+          : "bg-transparent border-b border-transparent",
       )}
     >
       {/* bar-shell has NO max-width — that is what keeps the logo pinned to the

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
 import { experience } from "@/data/experience";
 
 export function ExperienceSection() {
   const timelineRef = useRef<HTMLDivElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
+  const railHeight = useMotionValue(0);
 
   // The rail's packet and read-head loops are infinite. Left unguarded they
   // repaint for the whole life of the page, including while the visitor is
@@ -26,6 +27,18 @@ export function ExperienceSection() {
     return () => io.disconnect();
   }, []);
 
+  useEffect(() => {
+    const rail = timelineRef.current;
+    if (!rail) return;
+    const syncHeight = () => {
+      railHeight.set(rail.offsetHeight);
+    };
+    syncHeight();
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(rail);
+    return () => ro.disconnect();
+  }, [railHeight]);
+
   // Progress of the timeline through the viewport. The offsets start the fill
   // when the timeline's top reaches ~65% down the screen and finish it as its
   // end passes ~55%, so the line tracks reading position rather than the raw
@@ -43,8 +56,8 @@ export function ExperienceSection() {
     mass: 0.4,
   });
 
-  // Travelling read head, positioned as a percentage of the rail
-  const headTop = useTransform(progress, (v) => `${(v * 100).toFixed(2)}%`);
+  // Travelling read head translated purely on GPU compositor (px via ResizeObserver)
+  const headY = useTransform([progress, railHeight], ([p, h]) => Number(p) * Number(h));
   const headOpacity = useTransform(progress, [0, 0.02, 0.97, 1], [0, 1, 1, 0]);
 
   // The energised length is CLIPPED rather than scaled. scaleY would have
@@ -97,8 +110,8 @@ export function ExperienceSection() {
           {/* Read head riding the leading edge */}
           <motion.span
             aria-hidden="true"
-            style={{ top: headTop, opacity: headOpacity }}
-            className="timeline-head absolute left-4 sm:left-6"
+            style={{ y: headY, opacity: headOpacity }}
+            className="timeline-head absolute top-0 left-4 sm:left-6"
           />
 
           <div className="space-y-10">

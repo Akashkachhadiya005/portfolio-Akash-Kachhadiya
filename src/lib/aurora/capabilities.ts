@@ -93,18 +93,18 @@ export function deriveSettings(caps: Capabilities): RenderSettings {
   if (caps.lowPower) {
     return {
       mode: "live",
-      resolutionScale: 0.55,
+      resolutionScale: 0.85,
       frameCap: 30,
       octaves: 3,
-      trackPointer: caps.canHover,
+      trackPointer: true,
     };
   }
 
   return {
     mode: "live",
-    resolutionScale: caps.dpr > 1.5 ? 0.65 : 0.8,
+    resolutionScale: 1.0,
     frameCap: 0,
     octaves: 4,
-    trackPointer: caps.canHover,
+    trackPointer: true,
   };
 }

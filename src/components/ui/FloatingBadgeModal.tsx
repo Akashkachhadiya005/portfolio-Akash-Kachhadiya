@@ -26,6 +26,7 @@ export function FloatingBadgeModal({
   onOpenCertificate,
 }: FloatingBadgeModalProps) {
   const badgeContainerRef = useRef<HTMLDivElement>(null);
+  const badgeRectRef = useRef<DOMRect | null>(null);
 
   // 3D Tilt coordinates
   const mouseX = useMotionValue(0);
@@ -43,7 +44,8 @@ export function FloatingBadgeModal({
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!badgeContainerRef.current) return;
-    const rect = badgeContainerRef.current.getBoundingClientRect();
+    const rect = badgeRectRef.current ?? badgeContainerRef.current.getBoundingClientRect();
+    badgeRectRef.current = rect;
     const normalizedX = (e.clientX - rect.left) / rect.width - 0.5;
     const normalizedY = (e.clientY - rect.top) / rect.height - 0.5;
     mouseX.set(normalizedX);
@@ -51,6 +53,7 @@ export function FloatingBadgeModal({
   };
 
   const handleMouseLeave = () => {
+    badgeRectRef.current = null;
     mouseX.set(0);
     mouseY.set(0);
   };
@@ -149,6 +152,9 @@ export function FloatingBadgeModal({
             */}
             <div
               ref={badgeContainerRef}
+              onMouseEnter={() => {
+                badgeRectRef.current = badgeContainerRef.current?.getBoundingClientRect() ?? null;
+              }}
               onMouseMove={handleMouseMove}
               onMouseLeave={handleMouseLeave}
               className="relative flex items-center justify-center cursor-grab active:cursor-grabbing p-2 sm:p-4"
