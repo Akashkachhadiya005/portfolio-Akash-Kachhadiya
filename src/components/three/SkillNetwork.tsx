@@ -1210,7 +1210,7 @@ export default function SkillNetwork() {
           <Canvas
             frameloop={isNearViewport ? "always" : "never"}
             camera={{ position: [0, 0, 7], fov: 50 }}
-            dpr={[1, 1.5]}
+            dpr={[1, 1.25]}
             gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }}
             // R3F hard-codes `overflow: hidden` on its root div and spreads `style`
             // afterwards, so this override is the only way to unclip the <Html> tiles.

@@ -19,7 +19,7 @@ export function FAQSection() {
           transition={{ duration: 0.5 }}
           className="text-center"
         >
-          <h2 className="text-sm font-medium uppercase tracking-widest text-accent">
+          <h2 className="text-sm font-medium uppercase tracking-widest text-accent-text">
             FAQ
           </h2>
           <p className="mt-2 text-3xl font-bold sm:text-4xl">Common Questions</p>

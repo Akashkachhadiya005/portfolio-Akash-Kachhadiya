@@ -135,6 +135,8 @@ export function createAuroraRenderer(
 
   let bufferW = 0;
   let bufferH = 0;
+  let lastCssW = 0;
+  let lastCssH = 0;
   let pointerX = 0;
   let pointerY = 0;
   let pointerActive = 0;
@@ -146,6 +148,9 @@ export function createAuroraRenderer(
   let epoch = 0;
   let elapsed = 0;
   let lastFrame = 0;
+  let lastDrawNow = 0;
+  let slowFrames = 0;
+  let downgraded = false;
   let disposed = false;
 
   const frameCap = options.frameCap;
@@ -160,17 +165,72 @@ export function createAuroraRenderer(
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
+  const applyResolution = (cssW: number, cssH: number) => {
+    if (disposed || cssW <= 0 || cssH <= 0) return;
+    lastCssW = cssW;
+    lastCssH = cssH;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const adaptiveScale = downgraded ? scale * 0.72 : scale;
+    const w = Math.max(1, Math.round(cssW * dpr * adaptiveScale));
+    const h = Math.max(1, Math.round(cssH * dpr * adaptiveScale));
+    if (w === bufferW && h === bufferH) return;
+    bufferW = w;
+    bufferH = h;
+    canvas.width = w;
+    canvas.height = h;
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(program);
+    gl.uniform2f(loc.res, w, h);
+    if (frozen !== null) {
+      draw(frozen);
+    }
+  };
+
   const frame = (now: number) => {
     if (!running || disposed) return;
+    if (typeof document !== "undefined" && document.hidden) {
+      lastDrawNow = 0;
+      raf = requestAnimationFrame(frame);
+      return;
+    }
 
-    if (frameCap > 0) {
-      const minDelta = 1000 / frameCap;
+    const isPointerAnimating =
+      pointerActive > 0.005 || pointerPulse > 0.002 || pointerBurst > 0.002;
+    const effectiveCap =
+      frameCap > 0
+        ? frameCap
+        : downgraded
+          ? isPointerAnimating
+            ? 36
+            : 24
+          : isPointerAnimating
+            ? 0
+            : 30;
+
+    if (effectiveCap > 0) {
+      const minDelta = 1000 / effectiveCap - 2;
       if (now - lastFrame < minDelta) {
         raf = requestAnimationFrame(frame);
         return;
       }
     }
+
+    if (!downgraded && lastDrawNow > 0) {
+      const renderDelta = now - lastDrawNow;
+      const slowThreshold = effectiveCap > 0 ? 1000 / effectiveCap + 22 : 34;
+      if (renderDelta > slowThreshold && renderDelta < 250) {
+        slowFrames += 1;
+        if (slowFrames >= 10) {
+          downgraded = true;
+          applyResolution(lastCssW, lastCssH);
+        }
+      } else if (renderDelta <= slowThreshold) {
+        slowFrames = Math.max(0, slowFrames - 1);
+      }
+    }
+
     lastFrame = now;
+    lastDrawNow = now;
 
     if (frozen !== null) {
       draw(frozen);
@@ -207,21 +267,7 @@ export function createAuroraRenderer(
     },
 
     resize(cssW, cssH) {
-      if (disposed) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const w = Math.max(1, Math.round(cssW * dpr * scale));
-      const h = Math.max(1, Math.round(cssH * dpr * scale));
-      if (w === bufferW && h === bufferH) return;
-      bufferW = w;
-      bufferH = h;
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
-      gl.useProgram(program);
-      gl.uniform2f(loc.res, w, h);
-      if (frozen !== null) {
-        draw(frozen);
-      }
+      applyResolution(cssW, cssH);
     },
 
     setFrozenTime(sec) {
@@ -236,6 +282,7 @@ export function createAuroraRenderer(
       running = true;
       epoch = performance.now() - elapsed * 1000;
       lastFrame = performance.now();
+      lastDrawNow = 0;
       raf = requestAnimationFrame(frame);
     },
 

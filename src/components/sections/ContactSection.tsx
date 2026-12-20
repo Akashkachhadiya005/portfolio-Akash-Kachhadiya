@@ -126,7 +126,7 @@ export function ContactSection() {
           transition={{ duration: 0.5 }}
           className="text-center"
         >
-          <h2 className="text-sm font-medium uppercase tracking-widest text-accent">
+          <h2 className="text-sm font-medium uppercase tracking-widest text-accent-text">
             Contact
           </h2>
           <p className="mt-2 text-3xl font-bold sm:text-4xl">Let&apos;s Connect</p>
@@ -237,7 +237,7 @@ export function ContactSection() {
             </Button3D>
 
             {status === "success" && (
-              <p className="text-sm font-medium text-accent">
+              <p className="text-sm font-medium text-accent-text">
                 ✓ Message sent! I&apos;ll get back to you soon.
               </p>
             )}

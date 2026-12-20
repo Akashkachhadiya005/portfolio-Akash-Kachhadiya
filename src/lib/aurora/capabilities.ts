@@ -74,7 +74,7 @@ export function deriveSettings(caps: Capabilities): RenderSettings {
   if (caps.lowPower || !caps.canHover) {
     return {
       mode: "live",
-      resolutionScale: caps.lowPower ? 0.75 : 0.85,
+      resolutionScale: caps.lowPower ? 0.65 : 0.72,
       frameCap: 30,
       octaves: 3,
       trackPointer: caps.canHover,
@@ -83,7 +83,7 @@ export function deriveSettings(caps: Capabilities): RenderSettings {
 
   return {
     mode: "live",
-    resolutionScale: 1.0,
+    resolutionScale: 0.82,
     frameCap: 0,
     octaves: 4,
     trackPointer: true,

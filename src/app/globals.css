@@ -2869,8 +2869,14 @@ select,
       transparent 62%
     );
 
-  /* ALWAYS animating "” not gated on :hover */
+  /* Drift runs on hover/focus to avoid continuous idle gradient repaints on low-spec GPUs */
   animation: ls-drift 9s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+.logo-shell:hover::before,
+.logo-shell:focus-visible::before {
+  animation-play-state: running;
 }
 
 /* Dark mode: vivid teal-on-deepest-teal glow */

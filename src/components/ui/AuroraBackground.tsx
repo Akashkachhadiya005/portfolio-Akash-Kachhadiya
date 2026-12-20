@@ -128,6 +128,11 @@ export function AuroraBackground({ className, intensity = 1 }: AuroraBackgroundP
       }
     });
     ro.observe(host);
+    const sizeRaf = requestAnimationFrame(() => {
+      if (host.clientWidth > 0 && host.clientHeight > 0) {
+        renderer.resize(host.clientWidth, host.clientHeight);
+      }
+    });
 
     // A full-hero procedural shader has no reason to run while the hero is far
     // outside the viewport. Pausing here preserves the exact visible effect and
@@ -197,6 +202,7 @@ export function AuroraBackground({ className, intensity = 1 }: AuroraBackgroundP
     }
 
     return () => {
+      cancelAnimationFrame(sizeRaf);
       ro.disconnect();
       intersectionObserver.disconnect();
       themeObserver.disconnect();

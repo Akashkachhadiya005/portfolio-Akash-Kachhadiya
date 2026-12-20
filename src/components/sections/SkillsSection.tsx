@@ -61,20 +61,39 @@ export function SkillsSection() {
     const onMqChange = () => setIsXl(mq.matches);
     mq.addEventListener("change", onMqChange);
 
+    // Preload the chunk on first user scroll/pointer intent or Skills nav hover
+    // so jumping via Navbar shows the 3D scene immediately with zero delay,
+    // while still keeping initial cold Lighthouse Hero boot untouched.
+    let prefetched = false;
+    const prefetch = () => {
+      if (prefetched) return;
+      prefetched = true;
+      void import("@/components/three/SkillNetwork");
+    };
+
+    const navSkillsLink = document.querySelector('a[href="#skills"]');
+    navSkillsLink?.addEventListener("pointerenter", prefetch, { once: true });
+    window.addEventListener("pointerdown", prefetch, { once: true, passive: true });
+    window.addEventListener("scroll", prefetch, { once: true, passive: true });
+
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
+          prefetch();
           setShouldLoad(true);
           setIsXl(mq.matches);
           io.disconnect();
         }
       },
-      { rootMargin: "480px 0px" },
+      { rootMargin: "1100px 0px" },
     );
     io.observe(el);
 
     return () => {
       mq.removeEventListener("change", onMqChange);
+      navSkillsLink?.removeEventListener("pointerenter", prefetch);
+      window.removeEventListener("pointerdown", prefetch);
+      window.removeEventListener("scroll", prefetch);
       io.disconnect();
     };
   }, []);
@@ -92,7 +111,7 @@ export function SkillsSection() {
           transition={{ duration: 0.5 }}
           className="text-center"
         >
-          <h2 className="text-sm font-medium uppercase tracking-widest text-accent">
+          <h2 className="text-sm font-medium uppercase tracking-widest text-accent-text">
             Skills & Technologies
           </h2>
           <p className="mt-2 text-3xl font-bold sm:text-4xl">What I Work With</p>

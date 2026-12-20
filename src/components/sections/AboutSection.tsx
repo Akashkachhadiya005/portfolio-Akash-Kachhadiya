@@ -23,7 +23,7 @@ export function AboutSection() {
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.5 }}
         >
-          <h2 className="text-sm font-medium uppercase tracking-widest text-accent">
+          <h2 className="text-sm font-medium uppercase tracking-widest text-accent-text">
             About Me
           </h2>
           <p className="mt-2 text-3xl font-bold sm:text-4xl">
