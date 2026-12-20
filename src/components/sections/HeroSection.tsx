@@ -2,16 +2,25 @@
 
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import { ArrowRight, Mail } from "lucide-react";
 import { siteConfig } from "@/data/site-config";
 import { Button3D } from "@/components/ui/Button3D";
 import { AuroraBackground } from "@/components/ui/AuroraBackground";
-import { FloatingBadgeModal } from "@/components/ui/FloatingBadgeModal";
-import { CertificateLightbox } from "@/components/ui/CertificateLightbox";
 import { certifications } from "@/data/certifications";
 import type { Certification } from "@/types";
 import { useSurfaceTilt } from "@/lib/use-surface-tilt";
+
+const FloatingBadgeModal = dynamic(
+  () => import("@/components/ui/FloatingBadgeModal").then((m) => m.FloatingBadgeModal),
+  { ssr: false },
+);
+
+const CertificateLightbox = dynamic(
+  () => import("@/components/ui/CertificateLightbox").then((m) => m.CertificateLightbox),
+  { ssr: false },
+);
 
 const titles = [
   "AI/ML Engineer",
@@ -25,17 +34,17 @@ const titles = [
 const CERT_BADGES = [
   {
     id: "aws-ml-engineer",
-    src: "/images/certs/aws-ml-engineer.png",
+    src: "/images/certs/aws-ml-engineer-hero.webp",
     alt: "AWS ML Engineer",
   },
   {
     id: "aws-ai-practitioner",
-    src: "/images/certs/aws-ai-practitioner.png",
+    src: "/images/certs/aws-ai-practitioner-hero.webp",
     alt: "AWS AI Practitioner",
   },
   {
     id: "aws-solutions-architect",
-    src: "/images/certs/aws-solutions-architect.png",
+    src: "/images/certs/aws-solutions-architect-hero.webp",
     alt: "AWS Solutions Architect",
   },
 ] as const;
@@ -72,6 +81,8 @@ function CertBadge({
           alt=""
           width={200}
           height={200}
+          sizes="(max-width: 768px) 104px, 160px"
+          priority
           aria-hidden="true"
           className="cert-badge-img pointer-events-none"
         />
@@ -116,11 +127,11 @@ export function HeroSection() {
           in-flow content regardless of DOM order, so the copy needs its own
           layer or the mesh would sit on top of the headline. */}
       <div className="hero-copy relative z-10 mx-auto max-w-4xl text-center">
-        {/* Name */}
+        {/* Name — kept at opacity: 1 from first paint so LCP is never delayed behind JS/motion timers */}
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
+          initial={{ y: 10 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.35 }}
           /* text-accent-text, not text-accent: #0FA4AF measures 3.02:1 on the
              light background, which no amount of scrim can fix because the
              background is the page. See the token note in globals.css. */
@@ -130,9 +141,9 @@ export function HeroSection() {
         </motion.p>
 
         <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.38 }}
           className="mt-3 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
         >
           {siteConfig.name}
@@ -156,9 +167,9 @@ export function HeroSection() {
 
         {/* Tagline */}
         <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.4 }}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.4 }}
           className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg"
         >
           {siteConfig.tagline}
@@ -166,9 +177,9 @@ export function HeroSection() {
 
         {/* CTAs */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.5 }}
+          initial={{ y: 12 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.4 }}
           className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row"
         >
           <Button3D href="#projects">
@@ -181,11 +192,11 @@ export function HeroSection() {
           </Button3D>
         </motion.div>
 
-        {/* Trust strip — AWS badges */}
+        {/* Trust strip — AWS badges (never hidden at opacity: 0 on first paint for fast mobile LCP) */}
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.7 }}
+          initial={{ y: 10 }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.4 }}
           className="mt-10 flex flex-wrap items-center justify-center gap-4"
         >
           {CERT_BADGES.map((badge) => (
@@ -198,21 +209,25 @@ export function HeroSection() {
         </motion.div>
       </div>
 
-      {/* Floating 3D Large Badge Modal */}
-      <FloatingBadgeModal
-        cert={badgeCert}
-        isOpen={Boolean(badgeCert)}
-        onClose={() => setBadgeCert(null)}
-        onOpenCertificate={(c) => setSelectedCert(c)}
-      />
+      {/* Floating 3D Large Badge Modal (deferred until opened) */}
+      {badgeCert && (
+        <FloatingBadgeModal
+          cert={badgeCert}
+          isOpen={true}
+          onClose={() => setBadgeCert(null)}
+          onOpenCertificate={(c) => setSelectedCert(c)}
+        />
+      )}
 
-      {/* Full Certificate Lightbox */}
-      <CertificateLightbox
-        cert={selectedCert}
-        isOpen={Boolean(selectedCert)}
-        onClose={() => setSelectedCert(null)}
-        onShowBadge={(c) => setBadgeCert(c)}
-      />
+      {/* Full Certificate Lightbox (deferred until opened) */}
+      {selectedCert && (
+        <CertificateLightbox
+          cert={selectedCert}
+          isOpen={true}
+          onClose={() => setSelectedCert(null)}
+          onShowBadge={(c) => setBadgeCert(c)}
+        />
+      )}
     </section>
   );
 }

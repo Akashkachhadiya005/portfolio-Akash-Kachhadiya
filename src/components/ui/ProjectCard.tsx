@@ -43,7 +43,6 @@ export function ProjectCard({ project, index = 0 }: ProjectCardProps) {
             fill
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 420px"
             className="object-cover object-center transform-gpu transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover/banner:scale-[1.04]"
-            priority={index < 2}
           />
           {/* Subtle gradient vignette (also replaces image filter brightness transition via GPU opacity) */}
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10 opacity-85 transition-opacity duration-200 group-hover/banner:opacity-35" />

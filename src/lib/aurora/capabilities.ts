@@ -31,29 +31,10 @@ export interface RenderSettings {
 }
 
 function probeWebgl(): Capabilities["webgl"] {
-  try {
-    const canvas = document.createElement("canvas");
-    const opts: WebGLContextAttributes = {
-      alpha: false,
-      antialias: false,
-      depth: false,
-      stencil: false,
-      failIfMajorPerformanceCaveat: false,
-    };
-    const gl2 = canvas.getContext("webgl2", opts) as WebGL2RenderingContext | null;
-    if (gl2) {
-      gl2.getExtension("WEBGL_lose_context")?.loseContext();
-      return "webgl2";
-    }
-    const gl = canvas.getContext("webgl", opts) as WebGLRenderingContext | null;
-    if (gl) {
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-      return "webgl";
-    }
-    return "none";
-  } catch {
-    return "none";
-  }
+  if (typeof window === "undefined") return "none";
+  if ("WebGL2RenderingContext" in window) return "webgl2";
+  if ("WebGLRenderingContext" in window) return "webgl";
+  return "none";
 }
 
 export function detectCapabilities(): Capabilities {
@@ -90,13 +71,13 @@ export function deriveSettings(caps: Capabilities): RenderSettings {
     };
   }
 
-  if (caps.lowPower) {
+  if (caps.lowPower || !caps.canHover) {
     return {
       mode: "live",
-      resolutionScale: 0.85,
+      resolutionScale: caps.lowPower ? 0.75 : 0.85,
       frameCap: 30,
       octaves: 3,
-      trackPointer: true,
+      trackPointer: caps.canHover,
     };
   }
 

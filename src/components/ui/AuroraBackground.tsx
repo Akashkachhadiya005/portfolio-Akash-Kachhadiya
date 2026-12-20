@@ -128,7 +128,6 @@ export function AuroraBackground({ className, intensity = 1 }: AuroraBackgroundP
       }
     });
     ro.observe(host);
-    renderer.resize(host.clientWidth, host.clientHeight);
 
     // A full-hero procedural shader has no reason to run while the hero is far
     // outside the viewport. Pausing here preserves the exact visible effect and

@@ -2,13 +2,22 @@
 
 import { useState } from "react";
 import { motion } from "motion/react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { certifications } from "@/data/certifications";
 import { CertificateCard3D } from "@/components/ui/CertificateCard3D";
-import { CertificateLightbox } from "@/components/ui/CertificateLightbox";
-import { FloatingBadgeModal } from "@/components/ui/FloatingBadgeModal";
 import type { Certification } from "@/types";
+
+const FloatingBadgeModal = dynamic(
+  () => import("@/components/ui/FloatingBadgeModal").then((m) => m.FloatingBadgeModal),
+  { ssr: false },
+);
+
+const CertificateLightbox = dynamic(
+  () => import("@/components/ui/CertificateLightbox").then((m) => m.CertificateLightbox),
+  { ssr: false },
+);
 
 export function CertificationsSection() {
   const [selectedCert, setSelectedCert] = useState<Certification | null>(null);
@@ -65,21 +74,25 @@ export function CertificationsSection() {
         </motion.div>
       </div>
 
-      {/* Floating 3D Large Badge Modal */}
-      <FloatingBadgeModal
-        cert={badgeCert}
-        isOpen={Boolean(badgeCert)}
-        onClose={() => setBadgeCert(null)}
-        onOpenCertificate={(c) => setSelectedCert(c)}
-      />
+      {/* Floating 3D Large Badge Modal (deferred until opened) */}
+      {badgeCert && (
+        <FloatingBadgeModal
+          cert={badgeCert}
+          isOpen={true}
+          onClose={() => setBadgeCert(null)}
+          onOpenCertificate={(c) => setSelectedCert(c)}
+        />
+      )}
 
-      {/* Lightbox for full certificate viewing */}
-      <CertificateLightbox
-        cert={selectedCert}
-        isOpen={Boolean(selectedCert)}
-        onClose={() => setSelectedCert(null)}
-        onShowBadge={(c) => setBadgeCert(c)}
-      />
+      {/* Lightbox for full certificate viewing (deferred until opened) */}
+      {selectedCert && (
+        <CertificateLightbox
+          cert={selectedCert}
+          isOpen={true}
+          onClose={() => setSelectedCert(null)}
+          onShowBadge={(c) => setBadgeCert(c)}
+        />
+      )}
     </section>
   );
 }

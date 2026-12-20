@@ -1,23 +1,27 @@
-# Akash Kachhadiya — AI/ML Engineer Portfolio
+# Akash Kachhadiya — AI/ML Engineer & 3x AWS Certified Cloud Engineer
 
-> AI/ML Engineer at Calyza Tech with 3 AWS certifications. Building intelligent,
-> cloud-native solutions with Python, AWS & Generative AI.
+> Akash Kachhadiya is an AI Engineer at Calyza Tech (Ahmedabad, Gujarat, India)
+> holding three AWS certifications: Machine Learning Engineer – Associate,
+> Solutions Architect – Associate, and AI Practitioner. He specializes in
+> Generative AI, Large Language Models (RAG, Multi-Agent Systems), Machine
+> Learning, MLOps, Python, SQL, and AWS cloud architectures.
 
-## Pages
+## Navigation & Case Studies
 
-- / — Home (Hero, About, Skills, Projects, Experience, Certifications, FAQ, Contact)
-- /projects — All ML/AI projects
-- /projects/skin-disorder-prediction — Skin Disorder Classification (98.65% accuracy)
-- /projects/customer-churn-prediction — Customer Churn Prediction (91.33% accuracy)
-- /projects/employee-performance-analysis — Employee Performance Analysis (92.33% accuracy)
-- /projects/texas-salary-prediction — Texas Salary Prediction
-- /certifications — All professional certifications (3 AWS + IABAC + NASSCOM + Microsoft)
+- [Portfolio Home](https://www.akashkachhadiya.in/): Interactive portfolio covering Hero, About, 3D Skills Network, Featured ML Case Studies, Experience Timeline, Verified Certifications, FAQ, and Contact.
+- [Complete Technical Dossier (llms-full.txt)](https://www.akashkachhadiya.in/llms-full.txt): Full structured facts, project benchmarks, dataset metrics, work experience, and verified certification IDs for AI search engines.
+- [All Projects & ML Case Studies](https://www.akashkachhadiya.in/projects): Complete catalog of Machine Learning and Data Science engineering benchmarks.
+- [Liver Disease Prediction & Clinical Diagnostics](https://www.akashkachhadiya.in/projects/liver-patient-prediction): Clinical screening pipeline (ILPD dataset) achieving 78.57% Clinical Recall and 89.06% SVM Precision.
+- [Clinical Skin Disorder Multi-Class Classification](https://www.akashkachhadiya.in/projects/skin-disorder-prediction): Differential diagnosis across 6 dermatology diseases achieving 98.65% test accuracy and 98.67% F1-score.
+- [Telecom Customer Churn Analytics & Retention Pipeline](https://www.akashkachhadiya.in/projects/customer-churn-prediction): Churn risk engine achieving 93.51% test accuracy and 75.25% F1-score.
+- [INX Future Inc. Workforce Performance Modeling](https://www.akashkachhadiya.in/projects/employee-performance-analysis): Enterprise HR modeling reaching 94.00% peak accuracy and 92.33% XGBoost generalization.
+- [Cardiovascular Heart Disease Risk Pipeline](https://www.akashkachhadiya.in/projects/heart-disease-prediction): Clinical ensemble diagnostic system achieving 88.89% test accuracy with zero train/test variance gap.
+- [Texas State Workforce Compensation Forecasting](https://www.akashkachhadiya.in/projects/texas-salary-prediction): Public-sector salary regression model achieving 0.99999 R².
+- [Verified Certifications](https://www.akashkachhadiya.in/certifications): Official AWS (3x), IABAC, NASSCOM FutureSkills Prime, Microsoft & LinkedIn, and Datamites credentials.
 
-## Key Facts
+## Profiles & Contact
 
-- Name: Akash Kachhadiya
-- Role: AI/ML Engineer at Calyza Tech, Ahmedabad, India
-- AWS Certifications: ML Engineer Associate, Solutions Architect Associate, AI Practitioner
-- Skills: Machine Learning, Generative AI, Deep Learning, NLP, Python, SQL, AWS, Databricks
-- Education: B.Com + Datamites Data Science
-- Contact: akashkachhadiya55@gmail.com
+- [GitHub Profile](https://github.com/Akashkachhadiya005): Open-source ML pipelines and code repositories.
+- [LinkedIn Profile](https://www.linkedin.com/in/akash-kachhadiya-3371b9315/): Professional background and credentials.
+- Direct Email: akashkachhadiya55@gmail.com
+- Location: Ahmedabad, Gujarat, India (Hometown: Surat, Gujarat, India)

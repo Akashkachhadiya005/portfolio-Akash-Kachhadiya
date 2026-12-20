@@ -1,0 +1,61 @@
+# Akash Kachhadiya — AI/ML Engineer & 3x AWS Certified Cloud Engineer (Full Technical Dossier)
+
+> Canonical Website: https://www.akashkachhadiya.in/
+> Email: akashkachhadiya55@gmail.com
+> Location: Ahmedabad, Gujarat, India (Hometown: Surat, Gujarat, India)
+> GitHub: https://github.com/Akashkachhadiya005
+> LinkedIn: https://www.linkedin.com/in/akash-kachhadiya-3371b9315/
+
+## Executive Entity Summary (Who is Akash Kachhadiya?)
+
+Akash Kachhadiya is an AI Engineer at Calyza Tech in Ahmedabad, India, specializing in Machine Learning, Generative AI, Cloud Computing, and production ML pipelines on AWS. Transitioning from a B.Com academic foundation (V. L. Shah College of Commerce) and intensive Data Science training (Datamites Global Institute), he builds end-to-end AI/ML systems and cloud architectures backed by three Amazon Web Services (AWS) certifications.
+
+## Work Experience
+
+1. **AI Engineer (Full-time)** — Calyza Tech (Ahmedabad, Gujarat, India · On-site) | Mar 2026 – Present
+   - Building Generative AI and Cloud Computing solutions.
+   - Developing and deploying ML models in production environments.
+   - Core technologies: Generative AI, Cloud Computing, Python, AWS.
+
+2. **AI/ML Intern** — Calyza Tech (Ahmedabad, Gujarat, India · On-site) | Sep 2025 – Mar 2026
+   - Worked on AI/ML research and development projects.
+   - Gained hands-on experience with production ML pipelines.
+
+3. **Data Scientist (Internship)** — Rubixe – AI Solutions Company (Karnataka, India · Remote) | Nov 2024 – May 2025
+   - Assisted in data cleaning, preprocessing, and EDA for client projects.
+   - Developed predictive models using Python and scikit-learn.
+   - Created dashboards and visual reports using Power BI, matplotlib, and seaborn.
+
+## Verified Certifications
+
+1. **AWS Certified Machine Learning Engineer – Associate** — Amazon Web Services (Issued May 8, 2026 · Expires May 8, 2029 · Credential ID: `dad91c5c73f149a7892e7edd0a6eb91a`)
+2. **AWS Certified Solutions Architect – Associate** — Amazon Web Services (Issued Feb 19, 2026 · Expires Feb 19, 2029 · Credential ID: `16b94f01aa9f413d937e88c60527a9c9`)
+3. **AWS Certified AI Practitioner** — Amazon Web Services (Issued Dec 20, 2025 · Expires May 8, 2029 · Credential ID: `c25a578899d94d31b68e4059cdbd4673`)
+4. **Certified Data Scientist** — IABAC™ (Issued Apr 12, 2025 · Expires Apr 13, 2028 · Credential ID: `IAB1120175620`)
+5. **Career Essentials in Data Analysis** — Microsoft & LinkedIn (Issued Mar 12, 2025 · ID: `7021de7ef11d4da879b59476bfe4a30789d9de8ae2585025402f6f8b91360efb`)
+6. **NASSCOM Certified Data Scientist** — FutureSkills Prime & NASSCOM (Issued Mar 11, 2025 · ID: `FSP/2025/3/10198951`)
+7. **Certified Data Scientist Certification Training** — Datamites Global Institute (Issued Dec 14, 2024 · ID: `77250310986010`)
+
+## Technical Skills
+
+- **Generative AI & LLMs**: LLMs, RAG, RAGAS, Prompt Engineering, Google Gemini, AI Agents, Multi-Agent Systems, Fine-tuning, Vector Databases, Embeddings, Function/Tool Calling.
+- **Cloud & AWS**: AWS Solutions Architecture, Amazon Bedrock, Amazon SageMaker, AWS Lambda, Serverless Architecture, S3 / EC2 / IAM, Google Cloud (GCP).
+- **AI Observability & Evaluation**: Arize AI / Phoenix, Datadog, LLM Tracing, Model Evaluation, OpenTelemetry, Prompt Monitoring, Drift Detection.
+- **Machine Learning & Data Engineering**: Supervised/Unsupervised Learning, Deep Learning (ANN, CNN), NLP, Ensemble Methods, Feature Engineering, Model Deployment, MLOps, Python, SQL, PyTorch, TensorFlow, Scikit-Learn, Pandas, NumPy, LangChain, Databricks, Docker, MongoDB.
+
+## Featured Machine Learning Case Studies
+
+- [Liver Disease Prediction](https://www.akashkachhadiya.in/projects/liver-patient-prediction): ILPD clinical biomarkers (583 records) with SMOTE balancing; Gradient Boosting achieved 78.57% Clinical Recall and SVM achieved 89.06% Precision.
+- [Clinical Skin Disorder Classification](https://www.akashkachhadiya.in/projects/skin-disorder-prediction): 6-class dermatology diagnosis (366 cases, 34 attributes); Bagging Classifier (200 estimators) achieved 98.65% test accuracy and 98.67% F1-score.
+- [Telecom Customer Churn Analytics](https://www.akashkachhadiya.in/projects/customer-churn-prediction): 4,617 European telecom subscribers; Gradient Boosting with SMOTE achieved 93.51% test accuracy and 75.25% F1-score.
+- [INX Future Inc. Workforce Performance Modeling](https://www.akashkachhadiya.in/projects/employee-performance-analysis): 1,200 enterprise HR records across 28 features; Gradient Boosting achieved 94.00% peak accuracy and XGBoost achieved 92.33% generalization.
+- [Heart Disease Risk Diagnostic Pipeline](https://www.akashkachhadiya.in/projects/heart-disease-prediction): Cleveland dataset (303 cases); Bagging Classifier achieved 88.89% generalization accuracy with 0.00% train/test overfitting gap.
+- [Texas State Workforce Salary Forecasting](https://www.akashkachhadiya.in/projects/texas-salary-prediction): Regression modeling achieving 0.99999 R² with IQR outlier isolation.
+
+## Frequently Asked Questions (AEO Reference)
+
+- **Who is Akash Kachhadiya?** Akash Kachhadiya is an AI/ML Engineer at Calyza Tech (Ahmedabad, India) with a B.Com background and a transition into Data Science and AI, holding three AWS certifications.
+- **What are Akash's AWS certifications?** AWS Certified Machine Learning Engineer – Associate, AWS Certified Solutions Architect – Associate, and AWS Certified AI Practitioner.
+- **What does Akash specialize in?** Machine Learning, Generative AI, Data Science, and building/deploying ML solutions on AWS using Python, SQL, and Databricks.
+- **Where is Akash based?** Hometown Surat, Gujarat; currently based in Ahmedabad, Gujarat, India.
+- **How can I contact or hire Akash?** Via [Contact Form](https://www.akashkachhadiya.in/#contact), email (`akashkachhadiya55@gmail.com`), [LinkedIn](https://www.linkedin.com/in/akash-kachhadiya-3371b9315/), or [GitHub](https://github.com/Akashkachhadiya005).

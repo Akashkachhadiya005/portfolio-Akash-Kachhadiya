@@ -1,17 +1,20 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import dynamic from "next/dynamic";
 import { skills } from "@/data/skills";
 import type { SkillGroup } from "@/types";
 
+const NetworkLoadingPlaceholder = () => (
+  <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
+    Loading 3D...
+  </div>
+);
+
 const SkillNetwork = dynamic(() => import("@/components/three/SkillNetwork"), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center text-sm text-muted-foreground">
-      Loading 3D...
-    </div>
-  ),
+  loading: NetworkLoadingPlaceholder,
 });
 
 // Split skill groups: 3 left, 3 right (equal count)
@@ -43,8 +46,41 @@ function SkillCard({ group, delay }: { group: SkillGroup; delay: number }) {
 }
 
 export function SkillsSection() {
+  const sectionRef = useRef<HTMLElement>(null);
+  // Defer downloading and initializing Three.js + R3F + 28 <Html> spheres until
+  // the visitor scrolls near #skills. Cuts initial mobile TBT & DOM bloat dramatically
+  // without changing anything visible when scrolled into view.
+  const [shouldLoad, setShouldLoad] = useState(false);
+  const [isXl, setIsXl] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const mq = window.matchMedia("(min-width: 1280px)");
+
+    const onMqChange = () => setIsXl(mq.matches);
+    mq.addEventListener("change", onMqChange);
+
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          setShouldLoad(true);
+          setIsXl(mq.matches);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "480px 0px" },
+    );
+    io.observe(el);
+
+    return () => {
+      mq.removeEventListener("change", onMqChange);
+      io.disconnect();
+    };
+  }, []);
+
   return (
-    <section id="skills" className="bg-muted/30 py-20 sm:py-28">
+    <section ref={sectionRef} id="skills" className="bg-muted/30 py-20 sm:py-28">
       {/* Capped shell, same as Projects and Certifications. On `page-shell` (96vw
           with no ceiling) the skill cards kept widening on zoom-out and the chips
           inside spread into loose, unreadable rows. */}
@@ -104,7 +140,7 @@ export function SkillsSection() {
             className="relative z-10 col-span-4 flex items-stretch justify-center"
           >
             <div className="relative w-full min-h-[400px]">
-              <SkillNetwork />
+              {shouldLoad && isXl === true ? <SkillNetwork /> : <NetworkLoadingPlaceholder />}
             </div>
           </motion.div>
 
@@ -137,7 +173,7 @@ export function SkillsSection() {
                 shrinks the balls to fit, so 28 of them still settle on a narrow
                 screen instead of jamming into a blob. */}
             <div className="relative h-[420px] w-full max-w-[420px] sm:h-[460px] sm:max-w-[560px]">
-              <SkillNetwork />
+              {shouldLoad && isXl === false ? <SkillNetwork /> : <NetworkLoadingPlaceholder />}
             </div>
           </motion.div>
         </div>

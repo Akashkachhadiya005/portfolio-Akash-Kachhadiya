@@ -24,25 +24,37 @@ const BURST_MS = 700;
 export function LogoShell() {
   const shellRef = useRef<HTMLSpanElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const lastDarkRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
+    lastDarkRef.current = root.classList.contains("dark");
 
     const fire = () => {
       const shell = shellRef.current;
       if (!shell) return;
 
-      const incoming = root.classList.contains("dark") ? "dark" : "light";
+      const isDark = root.classList.contains("dark");
+      if (lastDarkRef.current === isDark) return;
+      lastDarkRef.current = isDark;
+
+      const incoming = isDark ? "dark" : "light";
 
       if (timerRef.current !== null) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
-        shell.removeAttribute("data-burst");
       }
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      shell.removeAttribute("data-burst");
 
-      void shell.offsetWidth;
-
-      shell.dataset.burst = incoming;
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
+        shell.dataset.burst = incoming;
+      });
 
       timerRef.current = setTimeout(() => {
         shell.removeAttribute("data-burst");
@@ -56,6 +68,7 @@ export function LogoShell() {
     return () => {
       observer.disconnect();
       if (timerRef.current !== null) clearTimeout(timerRef.current);
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
     };
   }, []);
 
@@ -75,10 +88,10 @@ export function LogoShell() {
         alt="AK logo"
         width={64}
         height={64}
+        sizes="64px"
         className="logo-shell-img"
         priority
         loading="eager"
-        unoptimized
       />
     </span>
   );

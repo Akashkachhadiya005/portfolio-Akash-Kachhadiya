@@ -22,37 +22,65 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Akash Kachhadiya — AI/ML Engineer",
+    default: "Akash Kachhadiya — AI/ML Engineer & 3x AWS Certified Cloud Engineer",
     template: "%s | Akash Kachhadiya",
   },
   icons: {
-    icon: "/images/ak-logo.png?v=2",
-    shortcut: "/images/ak-logo.png?v=2",
-    apple: "/images/ak-logo.png?v=2",
+    icon: "/images/ak-logo-icon.png",
+    shortcut: "/images/ak-logo-icon.png",
+    apple: "/images/ak-logo-icon.png",
   },
   description:
-    "AI/ML Engineer building intelligent, cloud-native solutions. AWS Certified (×3). Turning data into real business impact with Python, AWS & Generative AI.",
+    "Akash Kachhadiya is an AI/ML Engineer at Calyza Tech (Ahmedabad, India) with 3 AWS certifications (ML Engineer Associate, Solutions Architect Associate, AI Practitioner). Building intelligent cloud-native ML and Generative AI systems with Python & AWS.",
+  keywords: [
+    "Akash Kachhadiya",
+    "Akash Kachhadiya AI Engineer",
+    "Akash Kachhadiya ML Engineer",
+    "AI ML Engineer Ahmedabad",
+    "AWS Certified Machine Learning Engineer India",
+    "Generative AI Engineer",
+    "Data Scientist Python AWS",
+    "Calyza Tech AI Engineer",
+  ],
+  authors: [{ name: "Akash Kachhadiya", url: siteUrl }],
+  creator: "Akash Kachhadiya",
+  category: "technology",
   metadataBase: new URL(siteUrl),
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Akash Kachhadiya — AI/ML Engineer",
+    title: "Akash Kachhadiya — AI/ML Engineer & 3x AWS Certified",
     description:
-      "AI/ML Engineer at Calyza Tech with 3 AWS certifications. Specializing in Machine Learning, Generative AI, and Data Science.",
+      "AI/ML Engineer at Calyza Tech with 3 AWS certifications. Specializing in Machine Learning, Generative AI, Cloud Architecture, and Data Science.",
     url: siteUrl,
     siteName: "Akash Kachhadiya",
     locale: "en_US",
-    type: "website",
+    type: "profile",
+    images: [
+      {
+        url: "/images/akash.jpg",
+        width: 1200,
+        height: 1600,
+        alt: "Akash Kachhadiya — AI/ML Engineer",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Akash Kachhadiya — AI/ML Engineer",
+    title: "Akash Kachhadiya — AI/ML Engineer & 3x AWS Certified",
     description:
-      "AI/ML Engineer building intelligent solutions with Python, AWS & Generative AI.",
+      "AI/ML Engineer building intelligent cloud-native solutions with Python, AWS & Generative AI.",
+    images: ["/images/akash.jpg"],
   },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
 };
 

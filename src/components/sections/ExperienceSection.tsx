@@ -30,11 +30,11 @@ export function ExperienceSection() {
   useEffect(() => {
     const rail = timelineRef.current;
     if (!rail) return;
-    const syncHeight = () => {
-      railHeight.set(rail.offsetHeight);
-    };
-    syncHeight();
-    const ro = new ResizeObserver(syncHeight);
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        railHeight.set(entry.contentRect.height);
+      }
+    });
     ro.observe(rail);
     return () => ro.disconnect();
   }, [railHeight]);
