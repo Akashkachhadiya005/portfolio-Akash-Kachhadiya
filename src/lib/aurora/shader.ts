@@ -72,11 +72,10 @@ float fbm(vec2 p) {
 
 vec3 evalAurora(vec2 p, vec2 uv, float aspect, float isLand, float t) {
   // Orientation-aware coordinate frame:
-  //   - Portrait (isLand = 0): u = vertical (-1..1), v = horizontal (-1..1) -> vertical snake S-curve
-  //   - Landscape (isLand = 1): u = horizontal (-1..1), v = vertical (-1..1) -> horizontal snake S-curve
-  vec2 pVert = vec2(p.x, p.y);
-  vec2 pHorz = vec2(p.y, -p.x);
-  // Wait: in pHorz, axis .x = cross-curve (vertical on screen), axis .y = along-curve (horizontal on screen)
+  //   - Portrait (isLand = 0): strictly normalized screen space [-1..1] around center (0, 0)
+  //     so every phone & tablet keeps both S-waves centered and evenly balanced left/right.
+  //   - Landscape (isLand = 1): horizontal serpentine S-curve sweeping left-to-right.
+  vec2 pVert = vec2((uv.x - 0.5) * 2.0, (uv.y - 0.5) * 2.0);
   vec2 sBase = mix(pVert, vec2(p.y, p.x * 0.85), isLand);
 
   float n1 = fbm(sBase * 1.20 + vec2(t * 0.22, -t * 0.16));
@@ -87,14 +86,18 @@ vec3 evalAurora(vec2 p, vec2 uv, float aspect, float isLand, float t) {
   q.x += 0.09 * sin(sBase.y * 1.9 + t * 0.65) + 0.15 * (n1 - 0.5);
   q.y += 0.08 * cos(sBase.x * 1.7 - t * 0.55) + 0.13 * (n2 - 0.5);
 
-  // ── Primary Snake Wave (moved slightly lower on Desktop, left-side on Mobile) ─
-  float sAmp1 = mix(0.36, 0.25, isLand);
-  float baseShift1 = mix(-0.14, -0.38, isLand);
+  // Adaptive portrait horizontal tightness so narrow phones (320px) and wide tablets (768px)
+  // both frame the dual waves symmetrically around center x = 0.0 without edge clipping.
+  float portTight = mix(0.96, 0.86, smoothstep(0.45, 0.85, aspect));
+
+  // ── Primary Snake Wave (Desktop bottom wave / Portrait symmetric left wave) ─
+  float sAmp1 = mix(0.24 * portTight, 0.25, isLand);
+  float baseShift1 = mix(-0.34 * portTight, -0.38, isLand);
   float spinePos1 =
       baseShift1
-    - 0.11 * q.y
-    + sAmp1 * sin(q.y * 2.85 + 1.35 + t * 0.48)
-    + 0.045 * cos(q.y * 4.60 - t * 0.36);
+    - mix(0.06, 0.11, isLand) * q.y
+    + sAmp1 * sin(q.y * 2.85 + mix(1.05, 1.35, isLand) + t * 0.48)
+    + mix(0.032, 0.045, isLand) * cos(q.y * 4.60 - t * 0.36);
 
   // Signed distance across primary wave (d1 < 0 = lit outer side, d1 > 0 = calm center valley)
   float d1 = q.x - spinePos1;
@@ -105,25 +108,23 @@ vec3 evalAurora(vec2 p, vec2 uv, float aspect, float isLand, float t) {
   float ridgeInner1  = exp(-(d1 * d1) / 0.018) * valleyCliff1 * alongEnv1;
   float litSlope1    = smoothstep(0.05, -0.08, d1) * exp(-max(-d1, 0.0) * max(-d1, 0.0) / 0.34) * alongEnv1;
 
-  // ── Secondary Upper Snake Wave (adds upper serpentine crest framing center) ─
-  // In Landscape: sweeps across upper-left -> over headline -> upper-right.
-  // In Portrait: frames upper-right edge cleanly like the mobile reference.
-  float sAmp2 = mix(0.22, 0.20, isLand);
-  float baseShift2 = mix(0.68, 0.60, isLand);
+  // ── Secondary Wave (Desktop top wave / Portrait symmetric right mirror wave) ─
+  float sAmp2 = mix(0.24 * portTight, 0.20, isLand);
+  float baseShift2 = mix(0.34 * portTight, 0.60, isLand);
   float spinePos2 =
       baseShift2
-    + 0.08 * q.y
-    + sAmp2 * sin(q.y * 2.65 + 0.55 - t * 0.44)
-    + 0.040 * cos(q.y * 4.30 + t * 0.34);
+    + mix(0.06, 0.08, isLand) * q.y
+    + sAmp2 * sin(q.y * 2.65 + mix(0.20, 0.55, isLand) - t * 0.44)
+    + mix(0.032, 0.040, isLand) * cos(q.y * 4.30 + t * 0.34);
 
-  // Flipped sign so d2 < 0 is ABOVE/OUTSIDE the upper ridge and d2 > 0 drops cleanly toward center
+  // Flipped sign so d2 < 0 is OUTSIDE the second ridge and d2 > 0 drops cleanly toward center
   float d2 = spinePos2 - q.x;
   float alongEnv2 = smoothstep(-1.18, -0.58, q.y) * smoothstep(1.18, 0.58, q.y);
 
   float valleyCliff2 = smoothstep(0.065, -0.035, d2);
-  float ridgeSharp2  = exp(-(d2 * d2) / 0.0028) * alongEnv2 * mix(0.75, 0.92, isLand);
-  float ridgeInner2  = exp(-(d2 * d2) / 0.018) * valleyCliff2 * alongEnv2 * mix(0.72, 0.90, isLand);
-  float litSlope2    = smoothstep(0.05, -0.08, d2) * exp(-max(-d2, 0.0) * max(-d2, 0.0) / 0.32) * alongEnv2 * mix(0.70, 0.88, isLand);
+  float ridgeSharp2  = exp(-(d2 * d2) / 0.0028) * alongEnv2 * 0.92;
+  float ridgeInner2  = exp(-(d2 * d2) / 0.018) * valleyCliff2 * alongEnv2 * 0.90;
+  float litSlope2    = smoothstep(0.05, -0.08, d2) * exp(-max(-d2, 0.0) * max(-d2, 0.0) / 0.32) * alongEnv2 * 0.88;
 
   // Smoothly blend both ridges & slopes (smooth minimum eliminates any Voronoi seam)
   float sminH = clamp(0.5 + 0.5 * (d2 - d1) / 0.35, 0.0, 1.0);
@@ -164,31 +165,44 @@ vec3 evalAurora(vec2 p, vec2 uv, float aspect, float isLand, float t) {
   float wSpine2 = ridgeSharp2 + ridgeInner2 * 0.55 + litSlope2 * 0.25 + 0.0001;
   float spineCyanMix = (spineCyan1 * wSpine1 + spineCyan2 * wSpine2) / (wSpine1 + wSpine2);
 
-  // On Portrait phones, keep the vertical S-wave split smoothly top-left ember -> bottom-left cyan + subtle lower-right ember
+  // On Portrait phones/tablets, mirror the same balanced diagonal color harmony
+  // around the center: upper-left & lower-right ember, lower-left & upper-right cyan.
+  float portUpperEmber = litSlope1 * smoothstep(-0.18, 0.36, pVert.y);
+  float portLowerEmber = litSlope2 * smoothstep(0.16, -0.34, pVert.y) * 0.85;
+  float portUpperEmberRidge = ridgeSharp1 * smoothstep(-0.18, 0.36, pVert.y);
+  float portLowerEmberRidge = ridgeSharp2 * smoothstep(0.16, -0.34, pVert.y) * 0.88;
+
+  float portLowerCyan = litSlope1 * smoothstep(0.28, -0.22, pVert.y);
+  float portUpperCyan = litSlope2 * smoothstep(-0.22, 0.28, pVert.y);
+  float portCyanBody  = max(portLowerCyan, portUpperCyan);
+  float portSpineCyan1 = smoothstep(0.28, -0.20, pVert.y);
+  float portSpineCyan2 = smoothstep(-0.20, 0.28, pVert.y);
+  float portSpineCyanMix = (portSpineCyan1 * wSpine1 + portSpineCyan2 * wSpine2) / (wSpine1 + wSpine2);
+
   float pEmberMask = mix(
-    smoothstep(0.08, -0.26, d) * smoothstep(0.18, -0.48, p.x) * smoothstep(-0.08, 0.42, p.y),
+    max(portUpperEmber, portLowerEmber),
     max(upperEmber, lowerRightEmber * 0.85),
     isLand
   );
   float pEmberRidge = mix(
-    ridgeSharp1 * smoothstep(0.18, -0.45, p.x) * smoothstep(-0.08, 0.42, p.y),
+    max(portUpperEmberRidge, portLowerEmberRidge),
     max(upperEmberRidge, lowerRightEmberRidge * 0.88),
     isLand
   );
   float pCyanBody = mix(
-    litSlope1 * smoothstep(0.45, -0.20, p.y) + litSlope2 * 0.65,
+    portCyanBody,
     endCyan,
     isLand
   );
   float pCyanMix = mix(
-    mix(smoothstep(0.55, -0.05, p.y), smoothstep(-0.25, 0.35, p.y), ridgeSharp2 / max(ridgeSharp1 + ridgeSharp2, 0.001)),
+    portSpineCyanMix,
     spineCyanMix,
     isLand
   );
 
-  // Subtle Upper-Right Open Edge Teal Accent (no closed circle)
+  // Subtle Upper-Right Open Edge Teal Accent (no closed circle; scaled on Landscape)
   float valleyTealDist = length(vec2((p.x - 0.88) * 1.05, (p.y - 0.30) * 0.90));
-  float valleyTealGlow = exp(-(valleyTealDist * valleyTealDist) / 0.22) * smoothstep(0.06, 0.36, d) * 0.65;
+  float valleyTealGlow = exp(-(valleyTealDist * valleyTealDist) / 0.22) * smoothstep(0.06, 0.36, d) * 0.65 * mix(0.20, 1.0, isLand);
 
   float bottomBleed = smoothstep(0.00, 0.16, uv.y);
 
@@ -206,8 +220,12 @@ vec3 evalAurora(vec2 p, vec2 uv, float aspect, float isLand, float t) {
     vec3 dEmberBody = vec3(0.440, 0.024, 0.002);
     vec3 dEmberPeak = vec3(0.920, 0.095, 0.010);
 
-    vec2 copyOffset = vec2(p.x * mix(1.4, 1.15, isLand), (p.y - 0.12) * 1.85);
-    float copyGuard = 1.0 - mix(0.45, 0.38, isLand) * exp(-dot(copyOffset, copyOffset) * 2.8);
+    vec2 copyOffset = mix(
+      vec2(pVert.x * 1.55, (pVert.y - 0.08) * 1.75),
+      vec2(p.x * 1.15, (p.y - 0.12) * 1.85),
+      isLand
+    );
+    float copyGuard = 1.0 - mix(0.40, 0.38, isLand) * exp(-dot(copyOffset, copyOffset) * 2.8);
 
     float rawCyan = clamp(
       ((ridgeSharp * 0.95 + ridgeInner * 0.58) * pCyanMix + pCyanBody * 0.70 + valleyTealGlow * 0.55)
@@ -244,7 +262,11 @@ vec3 evalAurora(vec2 p, vec2 uv, float aspect, float isLand, float t) {
     vec3 lEmberSoft = vec3(0.980, 0.460, 0.340); // Fresh luminous coral (#FFBA9F)
     vec3 lEmberCrest= vec3(0.708, 0.058, 0.012); // Crisp brand #DB360C terracotta ridge
 
-    vec2 copyOffset = vec2(p.x * mix(1.45, 1.25, isLand), (p.y - 0.14) * 2.05);
+    vec2 copyOffset = mix(
+      vec2(pVert.x * 1.55, (pVert.y - 0.10) * 1.90),
+      vec2(p.x * 1.25, (p.y - 0.14) * 2.05),
+      isLand
+    );
     float copyGuard = 1.0 - 0.44 * exp(-dot(copyOffset, copyOffset) * 3.0);
     float navContrast = 0.35 + 0.65 * smoothstep(0.99, 0.84, uv.y);
 
@@ -284,7 +306,7 @@ void main() {
   float isLand = smoothstep(0.92, 1.15, aspect);
 
   vec2 p = vec2(
-    (uv.x - 0.5) * 2.0 * mix(1.0, aspect * 0.62, 0.25),
+    (uv.x - 0.5) * 2.0 * mix(1.0, min(aspect, 2.2) * 0.62, 0.25),
     (uv.y - 0.5) * 2.0
   );
 
